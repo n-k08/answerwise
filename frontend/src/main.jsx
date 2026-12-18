@@ -6,6 +6,7 @@ import { api, errorMessage } from './api';
 import { Dashboard, Exams, ExamEditor, ExamDetail, Submissions, Review, Analytics } from './pages';
 import { WrittenExams, AnswerKey, CloudSystem } from './assessment';
 import './styles.css';
+import './overrides.css';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);

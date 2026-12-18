@@ -145,5 +145,19 @@ class QuestionPaper(StrictModel):
     questions: list[ImportedQuestion] = Field(min_length=1, max_length=50)
 
 
+class ImportedKeyAnswer(StrictModel):
+    number: str = Field(pattern=r'^\d{1,3}(?:[a-z]|\([a-z]\))?$')
+    reference: str = Field(min_length=3, max_length=6000)
+    rubric: list[Criterion] = Field(min_length=1, max_length=20)
+
+
+class AnswerKeyPaper(StrictModel):
+    entries: list[ImportedKeyAnswer] = Field(min_length=1, max_length=50)
+
+
 class ImportPaperInput(StrictModel):
+    asset_id: str
+
+
+class ImportAnswerKeyInput(StrictModel):
     asset_id: str

@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from .config import settings
 from .store import store, now
-from .schemas import Registration, Credentials, ExamInput, Correction, Approval, AnswerKeyInput, ImportPaperInput, Question, Verification
+from .schemas import Registration, Credentials, ExamInput, Correction, Approval, AnswerKeyInput, ImportPaperInput, ImportAnswerKeyInput, Question, Verification
 from .security import current_user, hash_password, verify_password, public_user, token_hash, throttle
 from .documents import save_upload
 from .models import models, ModelUnavailable
@@ -207,6 +207,20 @@ def generate_answer_key(id: str, user: User):
     try:
         questions = [models.generate_answer(q, exam['subject'], exam['class_name']) for q in exam['questions']]
         return {'entries': [{'number': q['number'], 'reference': q['reference'], 'rubric': q['rubric']} for q in questions], 'revision': exam['updated_at']}
+    except (ModelUnavailable, ValueError) as exc:
+        raise HTTPException(503, str(exc)) from exc
+
+
+@app.post('/api/exams/{id}/answer-key/import')
+def import_answer_key(id: str, body: ImportAnswerKeyInput, user: User):
+    exam = owned('exams', id, user)
+    ensure_key_editable(exam)
+    asset = owned('assets', body.asset_id, user)
+    if asset['exam_id'] != id or asset['kind'] != 'reference_answers':
+        raise HTTPException(422, 'Choose an answer key attached to this examination.')
+    try:
+        entries = models.import_answer_key(asset['path'], exam['questions'])
+        return {'entries': [{'number': q['number'], 'reference': q['reference'], 'rubric': q['rubric']} for q in entries], 'revision': exam['updated_at']}
     except (ModelUnavailable, ValueError) as exc:
         raise HTTPException(503, str(exc)) from exc
 

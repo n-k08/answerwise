@@ -1,0 +1,4 @@
+/* The workflow uses student ID as the only teacher-entered identifier. */
+.exam-detail-grid form label:has(input[name="student_name"]) {
+  display: none;
+}
