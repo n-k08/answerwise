@@ -234,7 +234,10 @@ async def import_question_paper(user: User, file: UploadFile = File(...)):
     structured question list. The teacher can review and edit the draft in the
     examination form before saving it to the answer bank.
     """
-    path = await save_upload(file, settings.data_dir / 'tmp' / user['id'])
+    # Question papers are often bundled with appendices; allow the configured
+    # maximum or 100 pages, whichever is larger. Student answer sheets keep
+    # the stricter normal upload limit.
+    path = await save_upload(file, settings.data_dir / 'tmp' / user['id'], max_pages=max(settings.max_pages, 100))
     try:
         questions = models.import_paper(str(path))
         draft = [Question.model_validate({**q, 'reference': '', 'rubric': []}).model_dump() for q in questions]

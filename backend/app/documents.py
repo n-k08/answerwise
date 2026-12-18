@@ -11,12 +11,17 @@ from .config import settings
 Image.MAX_IMAGE_PIXELS = 25_000_000
 
 
-def validate_document(path: Path):
+def validate_document(path: Path, max_pages: int | None = None):
     try:
         if path.suffix == '.pdf':
             with fitz.open(path) as doc:
-                if doc.needs_pass or not 1 <= len(doc) <= settings.max_pages:
-                    raise ValueError('PDF is encrypted, empty, or exceeds the page limit')
+                if doc.needs_pass:
+                    raise ValueError('PDF is encrypted or password-protected')
+                if len(doc) < 1:
+                    raise ValueError('PDF has no pages')
+                page_limit = settings.max_pages if max_pages is None else max_pages
+                if len(doc) > page_limit:
+                    raise ValueError(f'PDF has {len(doc)} pages; the limit is {page_limit}')
                 for page in doc:
                     if not page.rect.width or not page.rect.height:
                         raise ValueError('Invalid PDF page dimensions')
@@ -31,7 +36,7 @@ def validate_document(path: Path):
         raise HTTPException(422, f'Cannot read document: {exc}') from exc
 
 
-async def save_upload(upload: UploadFile, folder: Path):
+async def save_upload(upload: UploadFile, folder: Path, max_pages: int | None = None):
     from uuid import uuid4
     suffix = Path(upload.filename or '').suffix.lower()
     suffix = '.jpg' if suffix == '.jpeg' else suffix
@@ -47,7 +52,7 @@ async def save_upload(upload: UploadFile, folder: Path):
                 if size > settings.max_upload_mb * 1024 * 1024:
                     raise HTTPException(413, f'File exceeds {settings.max_upload_mb} MB')
                 out.write(chunk)
-        validate_document(path)
+        validate_document(path, max_pages=max_pages)
     except Exception:
         path.unlink(missing_ok=True)
         raise
