@@ -312,7 +312,8 @@ async def upload_sheet(id: str, user: User, files: list[UploadFile] = File(...),
                 path.unlink(missing_ok=True)
             raise HTTPException(409, 'The examination changed during upload. Reload it and upload again.')
         for file, path in zip(files, paths):
-            sheet = store.save('sheets', {'owner_id': user['id'], 'exam_id': id, 'student_name': student_name.strip() if len(files) == 1 and student_name.strip() else Path(file.filename).stem[:100], 'student_id': student_id.strip() if len(files) == 1 else '', 'file_name': Path(file.filename).name, 'path': str(path), 'status': 'uploaded', 'evaluations': [], 'lines': [], 'pages': [], 'answers': {}, 'review_reasons': [], 'total_marks': None, 'history': []})
+            identifier = student_id.strip() if len(files) == 1 and student_id.strip() else Path(file.filename).stem[:100]
+            sheet = store.save('sheets', {'owner_id': user['id'], 'exam_id': id, 'student_name': identifier, 'student_id': student_id.strip() if len(files) == 1 else '', 'file_name': Path(file.filename).name, 'path': str(path), 'status': 'uploaded', 'evaluations': [], 'lines': [], 'pages': [], 'answers': {}, 'review_reasons': [], 'total_marks': None, 'history': []})
             results.append(sheet_public(sheet))
     return results
 
