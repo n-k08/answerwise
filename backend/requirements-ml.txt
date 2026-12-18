@@ -1,0 +1,2 @@
+-r requirements.txt
+# Compatibility alias. All AI inference now uses the hosted Gemini API.
