@@ -226,6 +226,25 @@ def import_questions(id: str, body: ImportPaperInput, user: User):
         raise HTTPException(503, str(exc)) from exc
 
 
+@app.post('/api/question-papers/import')
+async def import_question_paper(user: User, file: UploadFile = File(...)):
+    """Extract a question paper before an examination exists.
+
+    The temporary upload is validated and removed after Gemini extracts the
+    structured question list. The teacher can review and edit the draft in the
+    examination form before saving it to the answer bank.
+    """
+    path = await save_upload(file, settings.data_dir / 'tmp' / user['id'])
+    try:
+        questions = models.import_paper(str(path))
+        draft = [Question.model_validate({**q, 'reference': '', 'rubric': []}).model_dump() for q in questions]
+        return {'questions': draft}
+    except (ModelUnavailable, ValueError) as exc:
+        raise HTTPException(503, str(exc)) from exc
+    finally:
+        path.unlink(missing_ok=True)
+
+
 @app.post('/api/exams/{id}/assets', status_code=201)
 async def upload_asset(id: str, user: User, file: UploadFile = File(...), kind: str = Form(...)):
     owned('exams', id, user)
